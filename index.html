@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LifeDrop | Modern Blood Bank Management System</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Poppins', 'sans-serif'],
+                    },
+                    colors: {
+                        blood: {
+                            50: '#fdf2f2',
+                            100: '#fbe4e4',
+                            500: '#ef4444',
+                            600: '#dc2626',
+                            700: '#b91c1c',
+                            800: '#991b1b',
+                            900: '#7f1d1d',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { font-family: 'Poppins', sans-serif; background-color: #f3f4f6; }
+        .fade-in { animation: fadeIn 0.4s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .glass { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.2); }
+        .sidebar-link { transition: all 0.2s; border-left: 4px solid transparent; }
+        .sidebar-link:hover, .sidebar-link.active { background-color: #991b1b; border-left-color: #fca5a5; }
+        /* Scrollbar styling */
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+        
+        /* Toast Notification */
+        #toast-container { position: fixed; top: 20px; right: 20px; z-index: 9999; }
+        .toast { padding: 16px 24px; border-radius: 8px; color: white; margin-bottom: 10px; box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1); display: flex; align-items: center; gap: 12px; animation: slideIn 0.3s ease-out; }
+        .toast.success { background-color: #10b981; }
+        .toast.error { background-color: #ef4444; }
+        @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+    </style>
+</head>
+<body class="text-gray-800 h-screen flex overflow-hidden">
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container"></div>
+
+    <!-- VIEWS CONTAINER -->
+    <div id="app" class="w-full h-full flex">
+        
+        <!-- ======================= AUTH VIEW ======================= -->
+        <div id="view-auth" class="w-full h-full flex bg-gradient-to-br from-blood-800 to-blood-900 absolute inset-0 z-50">
+            <div class="m-auto w-full max-w-4xl flex flex-col md:flex-row bg-white rounded-2xl shadow-2xl overflow-hidden fade-in">
+                
+                <!-- Brand Side -->
+                <div class="md:w-5/12 bg-blood-700 text-white p-10 flex flex-col justify-between hidden md:flex">
+                    <div>
+                        <div class="flex items-center gap-3 mb-8">
+                            <i class="fa-solid fa-droplet text-4xl text-blood-100"></i>
+                            <h1 class="text-3xl font-bold tracking-wider">LifeDrop</h1>
+                        </div>
+                        <h2 class="text-3xl font-bold mb-4">Every Drop Counts.</h2>
+                        <p class="text-blood-100 text-sm leading-relaxed mb-8">Join our community of lifesavers. Whether you are donating blood or requesting it for an emergency, LifeDrop ensures a seamless, permanent, and secure connection between donors and recipients.</p>
+                    </div>
+                    <div>
+                        <p class="text-xs text-blood-200">© 2026 LifeDrop Management System</p>
+                    </div>
+                </div>
+
+                <!-- Forms Side -->
+                <div class="md:w-7/12 w-full p-8 md:p-12 relative">
+                    <!-- Auth Tabs -->
+                    <div class="flex border-b border-gray-200 mb-8">
+                        <button onclick="switchAuthTab('login')" id="tab-login" class="pb-3 px-4 font-semibold text-blood-700 border-b-2 border-blood-700 flex-1">Login</button>
+                        <button onclick="switchAuthTab('signup')" id="tab-signup" class="pb-3 px-4 font-medium text-gray-500 hover:text-gray-700 flex-1">Sign Up</button>
+                    </div>
+
+                    <!-- Login Form -->
+                    <form id="form-login" class="space-y-5 fade-in" onsubmit="handleLogin(event)">
+                        <div class="flex justify-center mb-6 bg-gray-100 p-1 rounded-lg">
+                            <label class="flex-1 text-center py-2 rounded-md cursor-pointer has-[:checked]:bg-white has-[:checked]:shadow-sm transition-all">
+                                <input type="radio" name="login_role" value="user" class="hidden" checked>
+                                <span class="text-sm font-medium">User Login</span>
+                            </label>
+                            <label class="flex-1 text-center py-2 rounded-md cursor-pointer has-[:checked]:bg-white has-[:checked]:shadow-sm transition-all">
+                                <input type="radio" name="login_role" value="admin" class="hidden">
+                                <span class="text-sm font-medium">Admin Login</span>
+                            </label>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Email Address</label>
+                            <div class="relative">
+                                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none"><i class="fa-regular fa-envelope text-gray-400"></i></div>
+                                <input type="email" id="login-email" required class="pl-10 w-full rounded-lg border-gray-300 border px-4 py-2.5 focus:ring-blood-500 focus:border-blood-500" placeholder="admin@bloodbank.com">
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Password</label>
+                            <div class="relative">
+                                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none"><i class="fa-solid fa-lock text-gray-400"></i></div>
+                                <input type="password" id="login-password" required class="pl-10 w-full rounded-lg border-gray-300 border px-4 py-2.5 focus:ring-blood-500 focus:border-blood-500" placeholder="••••••••">
+                            </div>
+                        </div>
+                        <button type="submit" class="w-full bg-blood-600 hover:bg-blood-700 text-white font-semibold py-3 rounded-lg transition-colors shadow-lg shadow-blood-500/30">Sign In to Dashboard</button>
+                    </form>
+
+                    <!-- Signup Form -->
+                    <form id="form-signup" class="space-y-4 fade-in hidden" onsubmit="handleSignup(event)">
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-medium text-gray-700 mb-1">Full Name</label>
+                                <input type="text" id="reg-name" required class="w-full rounded-md border-gray-300 border px-3 py-2 text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-gray-700 mb-1">Email</label>
+                                <input type="email" id="reg-email" required class="w-full rounded-md border-gray-300 border px-3 py-2 text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-gray-700 mb-1">Phone Number</label>
+                                <input type="text" id="reg-phone" required class="w-full rounded-md border-gray-300 border px-3 py-2 text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-gray-700 mb-1">City</label>
+                                <input type="text" id="reg-city" required class="w-full rounded-md border-gray-300 border px-3 py-2 text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-gray-700 mb-1">Blood Group</label>
+                                <select id="reg-bg" required class="w-full rounded-md border-gray-300 border px-3 py-2 text-sm bg-white">
+                                    <option value="">Select...</option>
+                                    <option>A+</option><option>A-</option><option>B+</option><option>B-</option>
+                                    <option>AB+</option><option>AB-</option><option>O+</option><option>O-</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-gray-700 mb-1">Password</label>
+                                <input type="password" id="reg-password" required class="w-full rounded-md border-gray-300 border px-3 py-2 text-sm">
+                            </div>
+                        </div>
+                        <button type="submit" class="w-full bg-blood-600 hover:bg-blood-700 text-white font-semibold py-3 mt-4 rounded-lg transition-colors shadow-lg shadow-blood-500/30">Create Account</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- ======================= SIDEBAR (Shared for logged in users) ======================= -->
+        <aside id="sidebar" class="w-64 bg-blood-800 text-white flex-col hidden z-40 relative shadow-xl">
+            <div class="p-6 flex items-center gap-3 border-b border-blood-700/50">
+                <i class="fa-solid fa-droplet text-2xl text-blood-200"></i>
+                <span class="text-xl font-bold tracking-wider">LifeDrop</span>
+            </div>
+            
+            <div class="p-4 border-b border-blood-700/50 flex items-center gap-3">
+                <div class="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center font-bold text-lg uppercase" id="sidebar-initial">U</div>
+                <div class="overflow-hidden">
+                    <p class="font-semibold text-sm truncate" id="sidebar-name">User Name</p>
+                    <p class="text-xs text-blood-200 capitalize" id="sidebar-role">Role</p>
+                </div>
+            </div>
+
+            <nav class="flex-1 py-4 flex flex-col gap-1 overflow-y-auto" id="nav-links">
+                <!-- Dynamically populated by JS based on role -->
+            </nav>
+
+            <div class="p-4 border-t border-blood-700/50">
+                <button onclick="handleLogout()" class="w-full flex items-center gap-3 px-4 py-2 rounded text-blood-200 hover:text-white hover:bg-white/10 transition-colors">
+                    <i class="fa-solid fa-right-from-bracket"></i>
+                    <span>Log Out</span>
+                </button>
+            </div>
+        </aside>
+
+        <!-- ======================= MAIN CONTENT AREA ======================= -->
+        <main id="main-content" class="flex-1 bg-gray-50 flex flex-col h-screen overflow-hidden hidden">
+            <!-- Topbar -->
+            <header class="bg-white shadow-sm h-16 flex items-center justify-between px-8 z-10 shrink-0">
+                <h2 id="topbar-title" class="text-xl font-semibold text-gray-800">Dashboard</h2>
+                <div class="flex items-center gap-4 text-gray-500">
+                    <span class="text-sm"><i class="fa-regular fa-calendar mr-2"></i><span id="current-date"></span></span>
+                </div>
+            </header>
+
+            <!-- Scrollable Content Container -->
+            <div class="flex-1 overflow-y-auto p-8" id="content-container">
+                <!-- Views will be injected here via JS -->
+            </div>
+        </main>
+    </div>
+
+    <!-- JavaScript Application Logic -->
+    <script>
+        // --- State Management ---
+        let currentUser = null;
+        let adminData = null; // 
+
+        // --- Utility Functions ---
+        const showToast = (message, type = 'success') => {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = `toast ${type}`;
+            toast.innerHTML = `<i class="fa-solid ${type === 'success' ? 'fa-check-circle' : 'fa-triangle-exclamation'}"></i> <span>${message}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        };
+
+        const updateDate = () => {
+            const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+            document.getElementById('current-date').textContent = new Date().toLocaleDateString(undefined, options);
+        };
+        updateDate();
+
+        // --- API Request Wrapper ---
+        const apiRequest = async (url, method = 'GET', body = null) => {
+            const options = { method, headers: { 'Content-Type': 'application/json' } };
+            if (body) options.body = JSON.stringify(body);
+            try {
+                const response = await fetch(url, options);
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.error || 'API Request Failed');
+                return data;
+            } catch (error) {
+                showToast(error.message, 'error');
+                throw error;
+            }
+        };
+
+        // --- Authentication Logic ---
+        const checkAuth = async () => {
+            try {
+                const data = await apiRequest('/api/auth/me');
+                if (data.user) {
+                    currentUser = data.user;
+                    renderApp();
+                } else {
+                    showAuthView();
+                }
+            } catch (e) { showAuthView(); }
+        };
+
+        const switchAuthTab = (tab) => {
+            document.getElementById('form-login').classList.toggle('hidden', tab !== 'login');
+            document.getElementById('form-signup').classList.toggle('hidden', tab !== 'signup');
+            
+            document.getElementById('tab-login').className = tab === 'login' ? 'pb-3 px-4 font-semibold text-blood-700 border-b-2 border-blood-700 flex-1' : 'pb-3 px-4 font-medium text-gray-500 hover:text-gray-700 flex-1';
+            document.getElementById('tab-signup').className = tab === 'signup' ? 'pb-3 px-4 font-semibold text-blood-700 border-b-2 border-blood-700 flex-1' : 'pb-3 px-4 font-medium text-gray-500 hover:text-gray-700 flex-1';
+        };
+
+        const handleLogin = async (e) => {
+            e.preventDefault();
+            const email = document.getElementById('login-email').value;
+            const password = document.getElementById('login-password').value;
+            const role = document.querySelector('input[name="login_role"]:checked').value;
+            
+            try {
+                const data = await apiRequest('/api/auth/login', 'POST', { email, password, role });
+                showToast(data.message);
+                currentUser = data.user;
+                renderApp();
+            } catch (e) { /* Error handled by wrapper */ }
+        };
+
+        const handleSignup = async (e) => {
+            e.preventDefault();
+            const body = {
+                name: document.getElementById('reg-name').value,
+                email: document.getElementById('reg-email').value,
+                phone: document.getElementById('reg-phone').value,
+                city: document.getElementById('reg-city').value,
+                blood_group: document.getElementById('reg-bg').value,
+                password: document.getElementById('reg-password').value
+            };
+            try {
+                const data = await apiRequest('/api/auth/register', 'POST', body);
+                showToast(data.message);
+                switchAuthTab('login');
+                document.getElementById('form-signup').reset();
+                document.querySelector('input[name="login_role"][value="user"]').checked = true;
+            } catch (e) {}
+        };
+
+        const handleLogout = async () => {
+            await apiRequest('/api/auth/logout', 'POST');
+            currentUser = null;
+            showAuthView();
+        };
+
+        // --- Core UI Routing & Rendering ---
+        const showAuthView = () => {
+            document.getElementById('view-auth').classList.remove('hidden');
+            document.getElementById('sidebar').classList.add('hidden');
+            document.getElementById('main-content').classList.add('hidden');
+        };
+
+        const renderApp = () => {
+            document.getElementById('view-auth').classList.add('hidden');
+            document.getElementById('sidebar').classList.remove('hidden');
+            document.getElementById('sidebar').classList.add('flex');
+            document.getElementById('main-content').classList.remove('hidden');
+            
+            document.getElementById('sidebar-name').textContent = currentUser.name;
+            document.getElementById('sidebar-role').textContent = currentUser.role + ' Account';
+            document.getElementById('sidebar-initial').textContent = currentUser.name.charAt(0);
+            
+            renderSidebar();
+            
+            if (currentUser.role === 'admin') {
+                loadAdminDashboard();
+            } else {
+                loadUserDashboard();
+            }
+        };
+
+        const renderSidebar = () => {
+            const nav = document.getElementById('nav-links');
+            nav.innerHTML = '';
+            
+            const createLink = (icon, text, onClickAction, active = false) => {
+                const btn = document.createElement('button');
+                btn.className = `w-full flex items-center gap-4 px-6 py-3 sidebar-link text-left ${active ? 'active' : 'text-blood-100'}`;
+                btn.innerHTML = `<i class="fa-solid ${icon} w-5 text-center"></i> <span class="font-medium">${text}</span>`;
+                btn.onclick = () => {
+                    document.querySelectorAll('.sidebar-link').forEach(l => l.classList.remove('active', 'text-white'));
+                    document.querySelectorAll('.sidebar-link').forEach(l => l.classList.add('text-blood-100'));
+                    btn.classList.add('active');
+                    btn.classList.remove('text-blood-100');
+                    onClickAction();
+                };
+                return btn;
+            };
+
+            if (currentUser.role === 'admin') {
+                nav.appendChild(createLink('fa-chart-pie', 'Overview', loadAdminDashboard, true));
+                nav.appendChild(createLink('fa-hand-holding-droplet', 'Blood Requests', () => renderAdminTable('blood_requests')));
+                nav.appendChild(createLink('fa-heart-circle-plus', 'Donations', () => renderAdminTable('donation_requests')));
+                nav.appendChild(createLink('fa-cubes', 'Blood Stock', renderAdminStock));
+                nav.appendChild(createLink('fa-users', 'Registered Users', renderAdminUsers));
+                nav.appendChild(createLink('fa-clock-rotate-left', 'Action Logs', renderAdminLogs));
+            } else {
+                nav.appendChild(createLink('fa-home', 'My Dashboard', loadUserDashboard, true));
+                nav.appendChild(createLink('fa-hand-holding-medical', 'Request Blood', renderUserRequestForm));
+                nav.appendChild(createLink('fa-hand-holding-heart', 'Donate Blood', renderUserDonateForm));
+                nav.appendChild(createLink('fa-clock-rotate-left', 'My History', renderUserHistory));
+            }
+        };
+
+        const setContent = (title, htmlContent) => {
+            document.getElementById('topbar-title').textContent = title;
+            document.getElementById('content-container').innerHTML = `<div class="fade-in">${htmlContent}</div>`;
+        };
+
+        // ======================= USER VIEWS =======================
+        const loadUserDashboard = async () => {
+            setContent('My Dashboard', `
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+                    <div class="bg-white rounded-xl p-6 shadow-sm border border-gray-100 flex items-center gap-6 cursor-pointer hover:shadow-md transition" onclick="renderUserRequestForm()">
+                        <div class="w-16 h-16 rounded-full bg-red-100 text-red-500 flex items-center justify-center text-2xl"><i class="fa-solid fa-hand-holding-medical"></i></div>
+                        <div><h3 class="text-xl font-bold text-gray-800">Request Blood</h3><p class="text-sm text-gray-500">In need of blood? Submit an emergency request here.</p></div>
+                    </div>
+                    <div class="bg-white rounded-xl p-6 shadow-sm border border-gray-100 flex items-center gap-6 cursor-pointer hover:shadow-md transition" onclick="renderUserDonateForm()">
+                        <div class="w-16 h-16 rounded-full bg-emerald-100 text-emerald-500 flex items-center justify-center text-2xl"><i class="fa-solid fa-hand-holding-heart"></i></div>
+                        <div><h3 class="text-xl font-bold text-gray-800">Donate Blood</h3><p class="text-sm text-gray-500">Save a life today. Schedule your blood donation.</p></div>
+                    </div>
+                </div>
+                <div class="bg-blue-50 border-l-4 border-blue-500 p-4 rounded text-blue-800 shadow-sm">
+                    <h4 class="font-bold mb-1"><i class="fa-solid fa-circle-info mr-2"></i>Welcome to LifeDrop!</h4>
+                    <p class="text-sm">Use the sidebar to navigate through your portal. All requests and donations are subject to admin approval to ensure safety and quality control.</p>
+                </div>
+            `);
+        };
+
+        const renderUserRequestForm = () => {
+            setContent('Request Blood', `
+                <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-8 max-w-3xl mx-auto">
+                    <h3 class="text-xl font-semibold mb-6 border-b pb-4">Blood Requirement Form</h3>
+                    <form id="form-request" class="space-y-5" onsubmit="submitUserForm(event, '/api/user/request_blood')">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                            <div><label class="block text-sm font-medium text-gray-700 mb-1">Patient Name</label><input type="text" id="req-name" required class="w-full rounded-lg border-gray-300 border px-4 py-2"></div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Blood Group Needed</label>
+                                <select id="req-bg" required class="w-full rounded-lg border-gray-300 border px-4 py-2 bg-white">
+                                    <option value="">Select...</option><option>A+</option><option>A-</option><option>B+</option><option>B-</option><option>AB+</option><option>AB-</option><option>O+</option><option>O-</option>
+                                </select>
+                            </div>
+                            <div><label class="block text-sm font-medium text-gray-700 mb-1">Units Needed</label><input type="number" min="1" id="req-units" required class="w-full rounded-lg border-gray-300 border px-4 py-2"></div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Emergency Level</label>
+                                <select id="req-emergency" required class="w-full rounded-lg border-gray-300 border px-4 py-2 bg-white">
+                                    <option>Normal</option><option>Urgent</option><option>Critical</option>
+                                </select>
+                            </div>
+                            <div class="md:col-span-2"><label class="block text-sm font-medium text-gray-700 mb-1">Hospital Name & Address</label><input type="text" id="req-hospital" required class="w-full rounded-lg border-gray-300 border px-4 py-2"></div>
+                            <div><label class="block text-sm font-medium text-gray-700 mb-1">City</label><input type="text" id="req-city" required class="w-full rounded-lg border-gray-300 border px-4 py-2"></div>
+                            <div><label class="block text-sm font-medium text-gray-700 mb-1">Contact Phone</label><input type="text" id="req-phone" required class="w-full rounded-lg border-gray-300 border px-4 py-2"></div>
+                        </div>
+                        <div class="pt-4"><button type="submit" class="bg-red-600 hover:bg-red-700 text-white font-semibold py-2.5 px-6 rounded-lg transition-colors shadow-lg"><i class="fa-solid fa-paper-plane mr-2"></i>Submit Request</button></div>
+                    </form>
+                </div>
+            `);
+        };
+
+        const renderUserDonateForm = () => {
+            setContent('Donate Blood', `
+                <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-8 max-w-3xl mx-auto">
+                    <h3 class="text-xl font-semibold mb-6 border-b pb-4">Blood Donation Form</h3>
+                    <form id="form-donate" class="space-y-5" onsubmit="submitUserForm(event, '/api/user/donate_blood')">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                            <div><label class="block text-sm font-medium text-gray-700 mb-1">Donor Full Name</label><input type="text" id="don-name" required class="w-full rounded-lg border-gray-300 border px-4 py-2"></div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Your Blood Group</label>
+                                <select id="don-bg" required class="w-full rounded-lg border-gray-300 border px-4 py-2 bg-white">
+                                    <option value="">Select...</option><option>A+</option><option>A-</option><option>B+</option><option>B-</option><option>AB+</option><option>AB-</option><option>O+</option><option>O-</option>
+                                </select>
+                            </div>
+                            <div><label class="block text-sm font-medium text-gray-700 mb-1">Units Available to Donate</label><input type="number" min="1" max="2" id="don-units" required class="w-full rounded-lg border-gray-300 border px-4 py-2" placeholder="Usually 1"></div>
+                            <div><label class="block text-sm font-medium text-gray-700 mb-1">Date of Last Donation</label><input type="date" id="don-lastdate" class="w-full rounded-lg border-gray-300 border px-4 py-2"></div>
+                            <div><label class="block text-sm font-medium text-gray-700 mb-1">City</label><input type="text" id="don-city" required class="w-full rounded-lg border-gray-300 border px-4 py-2"></div>
+                            <div><label class="block text-sm font-medium text-gray-700 mb-1">Contact Phone</label><input type="text" id="don-phone" required class="w-full rounded-lg border-gray-300 border px-4 py-2"></div>
+                            <div class="md:col-span-2">
+                                <label class="block text-sm font-medium text-gray-700 mb-1">Current Health Status</label>
+                                <select id="don-health" required class="w-full rounded-lg border-gray-300 border px-4 py-2 bg-white">
+                                    <option value="Excellent - No recent illnesses">Excellent - No recent illnesses</option>
+                                    <option value="Good - Recovered from minor cold">Good - Recovered from minor cold</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="pt-4"><button type="submit" class="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 px-6 rounded-lg transition-colors shadow-lg"><i class="fa-solid fa-heart mr-2"></i>Submit Donation Promise</button></div>
+                    </form>
+                </div>
+            `);
+        };
+
+        const submitUserForm = async (e, endpoint) => {
+            e.preventDefault();
+            const isRequest = endpoint.includes('request');
+            let body;
+            if (isRequest) {
+                body = {
+                    name: document.getElementById('req-name').value, blood_group: document.getElementById('req-bg').value,
+                    units: document.getElementById('req-units').value, hospital: document.getElementById('req-hospital').value,
+                    city: document.getElementById('req-city').value, phone: document.getElementById('req-phone').value,
+                    emergency_level: document.getElementById('req-emergency').value
+                };
+            } else {
+                body = {
+                    name: document.getElementById('don-name').value, blood_group: document.getElementById('don-bg').value,
+                    units: document.getElementById('don-units').value, last_donation_date: document.getElementById('don-lastdate').value,
+                    city: document.getElementById('don-city').value, phone: document.getElementById('don-phone').value,
+                    health_status: document.getElementById('don-health').value
+                };
+            }
+
+            try {
+                const res = await apiRequest(endpoint, 'POST', body);
+                showToast(res.message);
+                renderUserHistory(); 
+            } catch(e){}
+        };
+
+        const renderUserHistory = async () => {
+            try {
+                const data = await apiRequest('/api/user/history');
+                
+                const buildTable = (items, type) => {
+                    if(!items.length) return `<div class="p-4 text-center text-gray-500 bg-gray-50 rounded-lg">No ${type} found.</div>`;
+                    let rows = items.map(item => {
+                        let statusColor = item.status === 'Approved' ? 'bg-green-100 text-green-800' : (item.status === 'Rejected' ? 'bg-red-100 text-red-800' : 'bg-yellow-100 text-yellow-800');
+                        return `
+                        <tr class="border-b border-gray-100 hover:bg-gray-50">
+                            <td class="py-3 px-4">${item.request_date.split(' ')[0]}</td>
+                            <td class="py-3 px-4 font-semibold">${item.blood_group}</td>
+                            <td class="py-3 px-4">${item.units}</td>
+                            <td class="py-3 px-4">${type === 'Requests' ? item.hospital : item.city}</td>
+                            <td class="py-3 px-4"><span class="px-3 py-1 rounded-full text-xs font-medium ${statusColor}">${item.status}</span></td>
+                        </tr>`;
+                    }).join('');
+                    return `<div class="overflow-x-auto"><table class="w-full text-left border-collapse"><thead class="bg-gray-50 text-gray-600 text-sm border-b"><tr><th class="py-3 px-4">Date</th><th class="py-3 px-4">Group</th><th class="py-3 px-4">Units</th><th class="py-3 px-4">${type === 'Requests' ? 'Hospital' : 'City'}</th><th class="py-3 px-4">Status</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+                };
+
+                setContent('My History', `
+                    <div class="space-y-8">
+                        <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+                            <div class="p-5 border-b border-gray-100 bg-white flex justify-between items-center"><h3 class="font-semibold text-gray-800"><i class="fa-solid fa-hand-holding-medical text-red-500 mr-2"></i>My Blood Requests</h3></div>
+                            ${buildTable(data.blood_requests, 'Requests')}
+                        </div>
+                        <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+                            <div class="p-5 border-b border-gray-100 bg-white flex justify-between items-center"><h3 class="font-semibold text-gray-800"><i class="fa-solid fa-hand-holding-heart text-emerald-500 mr-2"></i>My Donations</h3></div>
+                            ${buildTable(data.donation_requests, 'Donations')}
+                        </div>
+                    </div>
+                `);
+            } catch(e) {}
+        };
+
+        // ======================= ADMIN VIEWS =======================
+        const fetchAdminData = async () => {
+            adminData = await apiRequest('/api/admin/dashboard_data');
+        };
+
+        const loadAdminDashboard = async () => {
+            await fetchAdminData();
+            const totalStock = adminData.stock.reduce((sum, s) => sum + s.units, 0);
+            const pendingReqs = adminData.blood_requests.filter(r => r.status === 'Pending').length;
+            const pendingDons = adminData.donation_requests.filter(r => r.status === 'Pending').length;
+
+            setContent('System Overview', `
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+                    <div class="bg-white rounded-xl p-5 shadow-sm border border-gray-100 border-l-4 border-l-red-500 flex justify-between items-center">
+                        <div><p class="text-xs text-gray-500 font-bold uppercase mb-1">Total Blood Units</p><h2 class="text-3xl font-black text-gray-800">${totalStock}</h2></div>
+                        <div class="text-red-100 text-4xl"><i class="fa-solid fa-droplet"></i></div>
+                    </div>
+                    <div class="bg-white rounded-xl p-5 shadow-sm border border-gray-100 border-l-4 border-l-orange-400 flex justify-between items-center">
+                        <div><p class="text-xs text-gray-500 font-bold uppercase mb-1">Pending Requests</p><h2 class="text-3xl font-black text-gray-800">${pendingReqs}</h2></div>
+                        <div class="text-orange-100 text-4xl"><i class="fa-solid fa-clock-rotate-left"></i></div>
+                    </div>
+                    <div class="bg-white rounded-xl p-5 shadow-sm border border-gray-100 border-l-4 border-l-emerald-500 flex justify-between items-center">
+                        <div><p class="text-xs text-gray-500 font-bold uppercase mb-1">Pending Donations</p><h2 class="text-3xl font-black text-gray-800">${pendingDons}</h2></div>
+                        <div class="text-emerald-100 text-4xl"><i class="fa-solid fa-hand-holding-heart"></i></div>
+                    </div>
+                    <div class="bg-white rounded-xl p-5 shadow-sm border border-gray-100 border-l-4 border-l-blue-500 flex justify-between items-center">
+                        <div><p class="text-xs text-gray-500 font-bold uppercase mb-1">Registered Users</p><h2 class="text-3xl font-black text-gray-800">${adminData.users.length}</h2></div>
+                        <div class="text-blue-100 text-4xl"><i class="fa-solid fa-users"></i></div>
+                    </div>
+                </div>
+                
+                <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-6 mb-8">
+                    <h3 class="font-semibold text-gray-800 mb-6">Current Blood Stock Levels</h3>
+                    <div class="h-64 relative w-full" id="chart-container"><canvas id="stockChart"></canvas></div>
+                </div>
+            `);
+
+            // Initialize Chart.js
+            const ctx = document.getElementById('stockChart').getContext('2d');
+            const labels = adminData.stock.map(s => s.blood_group);
+            const data = adminData.stock.map(s => s.units);
+            
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Available Units', data: data,
+                        backgroundColor: '#ef4444', borderRadius: 4, barThickness: 40
+                    }]
+                },
+                options: {
+                    responsive: true, maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: { y: { beginAtZero: true, grid: { borderDash: [2, 4] } }, x: { grid: { display: false } } }
+                }
+            });
+        };
+
+        const renderAdminTable = async (type) => {
+            await fetchAdminData();
+            const isBlood = type === 'blood_requests';
+            const data = isBlood ? adminData.blood_requests : adminData.donation_requests;
+            const title = isBlood ? 'Blood Requests Management' : 'Donation Requests Management';
+            
+            let rows = data.map(item => {
+                let statusColor = item.status === 'Approved' ? 'bg-green-100 text-green-800' : (item.status === 'Rejected' ? 'bg-red-100 text-red-800' : 'bg-yellow-100 text-yellow-800');
+                let actions = item.status === 'Pending' ? `
+                    <button onclick="handleAdminAction('${isBlood ? 'blood' : 'donation'}', ${item.id}, 'Approved')" class="text-white bg-green-500 hover:bg-green-600 p-1.5 rounded text-xs mx-1" title="Approve"><i class="fa-solid fa-check"></i></button>
+                    <button onclick="handleAdminAction('${isBlood ? 'blood' : 'donation'}', ${item.id}, 'Rejected')" class="text-white bg-red-500 hover:bg-red-600 p-1.5 rounded text-xs mx-1" title="Reject"><i class="fa-solid fa-xmark"></i></button>
+                ` : `<span class="text-gray-400 text-xs italic">Processed</span>`;
+                
+                return `
+                <tr class="border-b border-gray-100 hover:bg-gray-50">
+                    <td class="py-3 px-4 text-sm">#${item.id}</td>
+                    <td class="py-3 px-4 font-semibold text-sm">${item.name}</td>
+                    <td class="py-3 px-4 font-bold text-red-600">${item.blood_group}</td>
+                    <td class="py-3 px-4 text-sm">${item.units}</td>
+                    <td class="py-3 px-4 text-xs">${item.request_date}</td>
+                    <td class="py-3 px-4"><span class="px-2 py-1 rounded text-xs font-medium ${statusColor}">${item.status}</span></td>
+                    <td class="py-3 px-4 flex">${actions}</td>
+                </tr>`;
+            }).join('');
+
+            setContent(title, `
+                <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead class="bg-gray-50 text-gray-600 text-xs uppercase font-semibold border-b">
+                                <tr><th class="py-4 px-4">ID</th><th class="py-4 px-4">Name</th><th class="py-4 px-4">Group</th><th class="py-4 px-4">Units</th><th class="py-4 px-4">Date</th><th class="py-4 px-4">Status</th><th class="py-4 px-4">Actions</th></tr>
+                            </thead>
+                            <tbody>${rows || `<tr><td colspan="7" class="text-center py-6 text-gray-500">No records found.</td></tr>`}</tbody>
+                        </table>
+                    </div>
+                </div>
+            `);
+        };
+
+        const handleAdminAction = async (type, id, action) => {
+            if(!confirm(`Are you sure you want to ${action.toUpperCase()} this request?`)) return;
+            try {
+                const res = await apiRequest('/api/admin/handle_request', 'POST', { type, id, action });
+                showToast(res.message);
+                renderAdminTable(type === 'blood' ? 'blood_requests' : 'donation_requests');
+            } catch(e){}
+        };
+
+        const renderAdminStock = async () => {
+            await fetchAdminData();
+            let cards = adminData.stock.map(s => `
+                <div class="bg-white p-6 rounded-xl border border-gray-200 shadow-sm text-center flex flex-col items-center justify-center relative overflow-hidden">
+                    <div class="absolute -right-4 -top-4 text-7xl text-red-50 opacity-50"><i class="fa-solid fa-droplet"></i></div>
+                    <h2 class="text-4xl font-black text-red-600 mb-1 z-10">${s.blood_group}</h2>
+                    <p class="text-gray-500 text-sm font-medium z-10 mb-4">Stock: <span class="text-xl text-gray-800 font-bold ml-1">${s.units} Units</span></p>
+                    <div class="flex gap-2 w-full z-10">
+                        <button onclick="updateManualStock('${s.blood_group}', -1)" class="flex-1 bg-red-100 hover:bg-red-200 text-red-700 py-1.5 rounded font-bold transition">-1</button>
+                        <button onclick="updateManualStock('${s.blood_group}', 1)" class="flex-1 bg-green-100 hover:bg-green-200 text-green-700 py-1.5 rounded font-bold transition">+1</button>
+                    </div>
+                </div>
+            `).join('');
+
+            setContent('Manage Blood Inventory', `
+                <div class="bg-blue-50 border border-blue-100 p-4 rounded-lg mb-6 text-sm text-blue-800">
+                    <i class="fa-solid fa-circle-info mr-2"></i> Note: Stock updates automatically upon approving requests/donations. Use these manual controls only for physical corrections.
+                </div>
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-6">${cards}</div>
+            `);
+        };
+
+        const updateManualStock = async (blood_group, units) => {
+            try {
+                await apiRequest('/api/admin/update_stock', 'POST', { blood_group, units });
+                renderAdminStock();
+            } catch(e){}
+        };
+
+        const renderAdminUsers = async () => {
+            await fetchAdminData();
+            let rows = adminData.users.map(u => `
+                <tr class="border-b border-gray-100 hover:bg-gray-50">
+                    <td class="py-3 px-4 text-sm">#${u.id}</td>
+                    <td class="py-3 px-4 font-semibold text-sm">${u.name}</td>
+                    <td class="py-3 px-4 text-sm">${u.email}</td>
+                    <td class="py-3 px-4 text-sm">${u.phone}</td>
+                    <td class="py-3 px-4 font-bold text-red-600">${u.blood_group}</td>
+                    <td class="py-3 px-4 text-sm">${u.city}</td>
+                </tr>
+            `).join('');
+
+            setContent('Registered Users', `
+                <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left border-collapse">
+                            <thead class="bg-gray-50 text-gray-600 text-xs uppercase font-semibold border-b">
+                                <tr><th class="py-4 px-4">ID</th><th class="py-4 px-4">Name</th><th class="py-4 px-4">Email</th><th class="py-4 px-4">Phone</th><th class="py-4 px-4">Blood Group</th><th class="py-4 px-4">City</th></tr>
+                            </thead>
+                            <tbody>${rows}</tbody>
+                        </table>
+                    </div>
+                </div>
+            `);
+        };
+
+        const renderAdminLogs = async () => {
+            await fetchAdminData();
+            let rows = adminData.actions.map(a => `
+                <div class="flex border-b border-gray-100 py-3 px-4 hover:bg-gray-50 items-start gap-4">
+                    <div class="mt-1 text-gray-400"><i class="fa-solid fa-bolt"></i></div>
+                    <div class="flex-1">
+                        <p class="text-sm font-medium text-gray-800">${a.action_description}</p>
+                        <p class="text-xs text-gray-500 mt-0.5">By ${a.admin_name} on ${a.timestamp}</p>
+                    </div>
+                </div>
+            `).join('');
+
+            setContent('System Action Logs', `
+                <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden max-w-4xl">
+                    <div class="p-4 bg-gray-50 border-b border-gray-200 font-semibold text-sm text-gray-700">Latest 50 System Events</div>
+                    <div class="max-h-[600px] overflow-y-auto">${rows || '<div class="p-6 text-center text-gray-500">No actions recorded yet.</div>'}</div>
+                </div>
+            `);
+        };
+
+        // --- Initialization ---
+        window.onload = checkAuth;
+    </script>
+</body>
+</html>
